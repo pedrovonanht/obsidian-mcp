@@ -63,7 +63,8 @@ describe("search_notes: nunca vaza conteúdo bloqueado", () => {
 
   it("snippets já saem redigidos", async () => {
     const r = await search("palavra-projeto-x Embeds");
-    expect(r.results).toHaveLength(1);
+    // Projeto X e o symlink "Link OK" para ele: dois caminhos expostos.
+    expect(r.results.map((h) => h.path).sort()).toEqual(["1-Projects/Dev/Projeto X.md", "3-Resources/Link OK.md"]);
     const all = textOf(await c.call("search_notes", { query: "Links" }));
     expect(all).toContain("🔒");
     expect(all).not.toMatch(/Exames|Segredo|apelido|Sem marca/);
