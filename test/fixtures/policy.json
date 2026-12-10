@@ -1,0 +1,15 @@
+{
+  "folders": [
+    { "path": "3-Resources", "mode": "full" },
+    { "path": "3-Resources/Saude", "mode": "blocked" },
+    { "path": "3-Resources/Médico", "mode": "blocked" },
+    { "path": "1-Projects/Dev", "mode": "full" },
+    { "path": "1-Projects/Ciência", "mode": "full" },
+    { "path": "2-Areas/Trabalho", "mode": "restricted" }
+  ],
+  "deny": ["**/Diario/**", "**/*.pdf", ".obsidian/**", ".trash/**"],
+  "inbox": "0-Inbox/IA",
+  "maxNoteBytes": 50000,
+  "maxSearchResults": 20,
+  "frontmatterKeysExposed": ["tags", "created", "aliases"]
+}

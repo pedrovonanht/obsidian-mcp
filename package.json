@@ -1,0 +1,34 @@
+{
+  "name": "obsidian-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Porteiro de privacidade: servidor MCP que expõe só uma parte liberada de um vault do Obsidian",
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "obsidian-mcp": "dist/launcher.js",
+    "obsidian-mcp-gui": "dist/gui/server.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-assets.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "jest"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "gray-matter": "^4.0.3",
+    "picomatch": "^4.0.7",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/jest": "^30.0.0",
+    "@types/node": "^26.6.11",
+    "@types/picomatch": "^4.0.3",
+    "jest": "^30.5.2",
+    "ts-jest": "^29.4.15",
+    "typescript": "~5.9.3"
+  }
+}

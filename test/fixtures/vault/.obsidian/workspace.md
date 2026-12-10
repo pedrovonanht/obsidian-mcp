@@ -1,0 +1,1 @@
+segredo-obsidian-123

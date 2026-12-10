@@ -1,0 +1,4 @@
+---
+AI: READABLE
+---
+# Marcada maiúscula
