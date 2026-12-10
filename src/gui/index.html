@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>obsidian-mcp · porteiro do vault</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="lock" aria-hidden="true">🔒</span>
+      <div>
+        <h1>Porteiro do vault</h1>
+        <p class="sub" id="policy-path"></p>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="folders" aria-selected="true">Pastas</button>
+      <button role="tab" data-tab="settings" aria-selected="false">Configurações</button>
+      <button role="tab" data-tab="audit" aria-selected="false">Auditoria</button>
+    </nav>
+    <div class="actions">
+      <span id="exposed-total" class="pill"></span>
+      <span id="dirty" class="pill warn" hidden>alterações não salvas</span>
+      <button id="discard" class="ghost" disabled>Descartar</button>
+      <button id="save" class="primary" disabled>Salvar</button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" hidden role="status"></div>
+
+  <main>
+    <section id="tab-folders" class="tab">
+      <div class="toolbar">
+        <input id="folder-filter" type="search" placeholder="Filtrar pastas…" aria-label="Filtrar pastas">
+        <button id="expand-all" class="ghost">Expandir tudo</button>
+        <button id="collapse-all" class="ghost">Recolher tudo</button>
+        <div class="legend">
+          <span class="badge full">Liberada</span> todas as notas
+          <span class="badge restricted">Restrita</span> só <code>ai: readable</code>
+          <span class="badge blocked">Bloqueada</span>
+          <span class="badge denied">Negada</span> padrão de deny
+        </div>
+      </div>
+      <p class="hint">
+        Pastas sem regra herdam da pasta acima. Pastas sem regra em nenhum nível ficam <strong>bloqueadas</strong>.
+        A contagem é de notas que o modelo realmente veria (já considerando o frontmatter).
+      </p>
+      <div id="tree" class="tree" role="tree"></div>
+      <div id="orphans" class="orphans" hidden>
+        <h3>Regras para pastas que não existem no vault</h3>
+        <ul id="orphan-list"></ul>
+      </div>
+    </section>
+
+    <section id="tab-settings" class="tab" hidden>
+      <form id="settings-form" class="settings" autocomplete="off">
+        <label>Pasta do vault
+          <input id="vaultRoot" type="text" spellcheck="false" placeholder="/home/voce/vault">
+        </label>
+        <label>Inbox (única pasta onde a IA pode criar notas)
+          <select id="inbox"></select>
+          <small id="inbox-warn" class="warn-text" hidden>A pasta do inbox não existe no vault: crie-a para o write_note funcionar.</small>
+        </label>
+        <label>Padrões negados (um glob por linha; vencem qualquer regra de pasta)
+          <textarea id="deny" rows="6" spellcheck="false"></textarea>
+        </label>
+        <div class="row">
+          <label>Tamanho máximo por nota (bytes)
+            <input id="maxNoteBytes" type="number" min="256" step="1">
+          </label>
+          <label>Máximo de resultados de busca
+            <input id="maxSearchResults" type="number" min="1" max="200" step="1">
+          </label>
+        </div>
+        <label>Chaves do frontmatter expostas (separadas por vírgula)
+          <input id="frontmatterKeysExposed" type="text" spellcheck="false">
+        </label>
+      </form>
+    </section>
+
+    <section id="tab-audit" class="tab" hidden>
+      <div class="toolbar">
+        <input id="f-client" type="search" placeholder="Cliente / rótulo / sessão" aria-label="Filtrar cliente">
+        <input id="f-note" type="search" placeholder="Nota" aria-label="Filtrar nota">
+        <select id="f-tool" aria-label="Ferramenta">
+          <option value="">Todas as ferramentas</option>
+          <option>list_notes</option><option>read_note</option><option>search_notes</option><option>write_note</option>
+        </select>
+        <select id="f-decision" aria-label="Decisão">
+          <option value="">Permitidas e negadas</option>
+          <option value="allowed">Só permitidas</option>
+          <option value="denied">Só negadas</option>
+        </select>
+        <input id="f-since" type="date" aria-label="Desde">
+        <button id="audit-refresh" class="ghost">Atualizar</button>
+      </div>
+      <div class="audit-summary">
+        <div class="card"><h3>Notas mais acessadas</h3><ol id="top-notes"></ol></div>
+        <div class="card"><h3>Por cliente</h3><ul id="by-client"></ul></div>
+      </div>
+      <p id="audit-count" class="hint"></p>
+      <div class="table-wrap">
+        <table class="audit">
+          <thead><tr><th>Quando</th><th>Cliente</th><th>Sessão</th><th>Ferramenta</th><th>Decisão</th><th>Notas / entrada</th><th>Sandbox</th></tr></thead>
+          <tbody id="audit-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,9 +1,9 @@
-// Copia arquivos estáticos (HTML da GUI) para dist/ depois do tsc.
+// Copia os arquivos estáticos da GUI (html/js/css) para dist/gui depois do tsc.
 const fs = require("node:fs");
 const path = require("node:path");
-const src = path.join(__dirname, "..", "src", "gui", "index.html");
-const dst = path.join(__dirname, "..", "dist", "gui", "index.html");
-if (fs.existsSync(src)) {
-  fs.mkdirSync(path.dirname(dst), { recursive: true });
-  fs.copyFileSync(src, dst);
+const srcDir = path.join(__dirname, "..", "src", "gui");
+const dstDir = path.join(__dirname, "..", "dist", "gui");
+fs.mkdirSync(dstDir, { recursive: true });
+for (const f of ["index.html", "app.js", "app.css"]) {
+  fs.copyFileSync(path.join(srcDir, f), path.join(dstDir, f));
 }

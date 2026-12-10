@@ -97,6 +97,19 @@ function locateDirRel(vaultReal: string, rel: string): string | null {
   return out.join("/");
 }
 
+/**
+ * A pasta da policy, dos logs e do app são montadas inteiras no sandbox:
+ * nenhuma pode conter o vault nem estar dentro dele, senão o vault inteiro
+ * vazaria por ali. Caminhos já resolvidos com realpath.
+ */
+export function assertNoVaultOverlap(vaultReal: string, dirs: readonly (readonly [string, string])[]): void {
+  const overlaps = (a: string, b: string) => a === b || a.startsWith(b + path.sep) || b.startsWith(a + path.sep);
+  for (const [what, dir] of dirs) {
+    if (dir === "/") throw new Error(`${what} não pode ser a raiz /`);
+    if (overlaps(dir, vaultReal)) throw new Error(`${what} (${dir}) não pode estar dentro do vault nem contê-lo`);
+  }
+}
+
 /** Diretórios de sistema necessários para o Node rodar (merged-/usr ou não). */
 function systemMounts(): string[] {
   const args = ["--ro-bind", "/usr", "/usr"];
@@ -130,17 +143,11 @@ export function planBwrap(o: LauncherOptions): BwrapPlan {
   const policyReal = realpathSync(o.policyPath);
   const logDir = realpathSync(path.dirname(path.resolve(o.auditLogPath)));
 
-  // A pasta da policy, dos logs e do app são montadas inteiras: nenhuma pode
-  // conter o vault nem estar dentro dele, senão o vault inteiro vazaria por ali.
-  const overlaps = (a: string, b: string) => a === b || a.startsWith(b + path.sep) || b.startsWith(a + path.sep);
-  for (const [what, dir] of [
+  assertNoVaultOverlap(vaultReal, [
     ["pasta do policy.json", path.dirname(policyReal)],
     ["pasta do log de auditoria", logDir],
     ["pasta do app", appReal],
-  ] as const) {
-    if (overlaps(dir, vaultReal)) throw new Error(`${what} (${dir}) não pode estar dentro do vault nem contê-lo`);
-  }
-  if (path.dirname(policyReal) === "/" || logDir === "/") throw new Error("policy/log não podem ficar na raiz /");
+  ]);
 
   const args: string[] = [
     "--unshare-all",
