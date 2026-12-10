@@ -21,6 +21,7 @@ import {
   type Tool,
 } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
+import { AuditLog } from "./audit";
 import { ConfigError, loadEnv, PolicyStore } from "./config";
 import { createVaultContext } from "./policy";
 import { TOOLS } from "./tools/index";
@@ -74,10 +75,27 @@ export function createServer(deps: ServerDeps): Server {
 
   server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: tools.map(toolListing) }));
 
+  async function audit(tool: string, input: unknown, outcome: ToolOutcome): Promise<boolean> {
+    if (!deps.onCall) return true;
+    try {
+      const ci = server.getClientVersion();
+      await deps.onCall({ tool, input, outcome, clientInfo: ci ? { name: ci.name, version: ci.version } : undefined });
+      return true;
+    } catch (e) {
+      // Falha ao auditar → a resposta não sai (fail closed).
+      log(`${tool}: auditoria falhou, negando: ${(e as Error)?.message}`);
+      return false;
+    }
+  }
+
   server.setRequestHandler(CallToolRequestSchema, async (req): Promise<CallToolResult> => {
-    const tool = byName.get(req.params.name);
-    if (!tool) throw new McpError(ErrorCode.InvalidParams, "ferramenta desconhecida");
     const input: unknown = req.params.arguments ?? {};
+    const tool = byName.get(req.params.name);
+    if (!tool) {
+      // Também auditada: tentativa de chamar ferramenta inexistente (ex.: delete_note).
+      await audit(String(req.params.name), input, { result: errorResult(MSG_INVALID_INPUT), decision: "denied", paths: [] });
+      throw new McpError(ErrorCode.InvalidParams, "ferramenta desconhecida");
+    }
 
     let outcome: ToolOutcome;
     const parsed = tool.input.safeParse(input);
@@ -95,21 +113,7 @@ export function createServer(deps: ServerDeps): Server {
       }
     }
 
-    if (deps.onCall) {
-      try {
-        const ci = server.getClientVersion();
-        await deps.onCall({
-          tool: tool.name,
-          input,
-          outcome,
-          clientInfo: ci ? { name: ci.name, version: ci.version } : undefined,
-        });
-      } catch (e) {
-        // Falha ao auditar → a resposta não sai (fail closed).
-        log(`${tool.name}: auditoria falhou, negando: ${(e as Error)?.message}`);
-        return errorResult(MSG_INTERNAL);
-      }
-    }
+    if (!(await audit(tool.name, input, outcome))) return errorResult(MSG_INTERNAL);
     return outcome.result;
   });
 
@@ -129,19 +133,25 @@ export async function main(): Promise<void> {
   guardStdout();
   let env;
   let store: PolicyStore;
+  let auditLog: AuditLog;
   try {
     env = loadEnv();
     store = new PolicyStore(env.POLICY_PATH);
     const compiled = store.initSync();
     await createVaultContext(env.VAULT_ROOT, compiled);
+    auditLog = new AuditLog(env.AUDIT_LOG_PATH, {
+      label: env.MCP_CLIENT_LABEL || undefined,
+      sandbox: env.OBSIDIAN_MCP_SANDBOX ?? "unknown",
+    });
+    await auditLog.init();
   } catch (e) {
     process.stderr.write(`[obsidian-mcp] configuração inválida, abortando: ${(e as Error).message}\n`);
     process.exit(1);
   }
 
-  const server = createServer({ vaultRoot: env.VAULT_ROOT, store });
+  const server = createServer({ vaultRoot: env.VAULT_ROOT, store, onCall: auditLog.record });
   await server.connect(new StdioServerTransport());
-  process.stderr.write(`[obsidian-mcp] pronto (vault ${env.VAULT_ROOT})\n`);
+  process.stderr.write(`[obsidian-mcp] pronto (vault ${env.VAULT_ROOT}, sessão ${auditLog.sessionId})\n`);
 }
 
 if (require.main === module) {
