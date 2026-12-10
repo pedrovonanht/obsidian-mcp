@@ -17,9 +17,9 @@ afterEach(async () => {
 const SECRET = /segredo-|hunter2|senha|autor/;
 
 describe("listagem de ferramentas", () => {
-  it("expõe só list_notes e read_note, ambas somente leitura", async () => {
+  it("expõe só ferramentas somente leitura conhecidas", async () => {
     const { tools } = await c.client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(["list_notes", "read_note"]);
+    expect(tools.map((t) => t.name).sort()).toEqual(["list_notes", "read_note", "search_notes"]);
     for (const t of tools) {
       expect(t.annotations?.readOnlyHint).toBe(true);
       expect(t.annotations?.openWorldHint).toBe(false);
